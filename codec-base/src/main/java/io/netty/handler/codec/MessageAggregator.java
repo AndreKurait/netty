@@ -243,7 +243,7 @@ public abstract class MessageAggregator<I, S, C extends ByteBufHolder, O extends
 
                 if (closeAfterWrite) {
                     handleIncompleteAggregateDuringClose = false;
-                    promise.addListener(ChannelFutureListener.CLOSE);
+                    closeAfterResponse(ctx, promise, ChannelFutureListener.CLOSE);
                     return;
                 }
                 if (handlingOversizedMessage) {
@@ -367,6 +367,20 @@ public abstract class MessageAggregator<I, S, C extends ByteBufHolder, O extends
      * returned {@code true}.
      */
     protected void prepareToCloseAfterContinueResponse(ChannelHandlerContext ctx, ChannelFuture responseWrite) { }
+
+    /**
+     * Schedules closure after the write completes for a response that should close the channel.
+     * The default adds {@code closeListener} to the write future. Subclasses can replace this action with
+     * transport-specific teardown once the response is written.
+     *
+     * @param ctx the aggregator context
+     * @param responseWrite the response write future, which might already be complete
+     * @param closeListener the default action after the write succeeds or fails
+     */
+    protected void closeAfterResponse(ChannelHandlerContext ctx, ChannelFuture responseWrite,
+                                      ChannelFutureListener closeListener) {
+        responseWrite.addListener(closeListener);
+    }
 
     /**
      * Determine if all objects for the current request/response should be ignored or not.
